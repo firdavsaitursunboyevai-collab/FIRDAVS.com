@@ -353,38 +353,45 @@ function cancelQuiz() {
 }
 
 async function finishQuiz() {
-    let score = 0, review = '';
+    let score = 0;
+    let review = "";
     curQ.forEach((item, i) => {
-        let sel = document.querySelector(`input[name="q${i}"]:checked`);
-        let val = sel ? parseInt(sel.value) : -1;
-        let ok = val === item.ans;
+        const sel = document.querySelector(`input[name="q${i}"]:checked`);
+        const val = sel ? parseInt(sel.value, 10) : -1;
+        const ok = val === item.ans;
         if (ok) score++;
-        review += `<div class="card" style="margin-bottom:10px;border-left:5px solid ${ok ? '#10b981' : '#ef4444'}"><b>${i + 1}. ${item.q}</b><p style="font-size:14px;margin-top:4px">Sizning javob: <b>${val > -1 ? item.opts[val] : 'Belgilanmagan'}</b> ${ok ? '✅' : '❌'}</p>${!ok ? `<p style="color:#10b981;font-size:14px">To'g'ri javob: <b>${item.opts[item.ans]}</b></p>` : ''}</div>`;
+        review += `<div class="card" style="margin-bottom:10px;border-left:5px solid ${ok ? "#10b981" : "#ef4444"}"><b>${i + 1}. ${item.q}</b><p style="font-size:14px;margin-top:4px">Sizning javob: <b>${val > -1 ? item.opts[val] : "Belgilanmagan"}</b> ${ok ? "✅" : "❌"}</p>${!ok ? `<p style="color:#10b981;font-size:14px">To'g'ri javob: <b>${item.opts[item.ans]}</b></p>` : ""}</div>`;
     });
 
-    let pct = Math.round((score / curQ.length) * 100);
-    const cur = JSON.parse(localStorage.getItem("dh_current_user") || '{"name":"Foydalanuvchi","login":"guest"}');
-    try {
-        await dhFetch("dh_results", "POST", { name: cur.name, login: cur.login, score: `${score}/${curQ.length}`, correct: score, pct, date: new Date().toLocaleDateString("uz-UZ") });
-    } catch (e) {}
+    const pct = Math.round((score / curQ.length) * 100);
+    const cat = document.getElementById("q-cat").value;
+    const catLabel = cat === "english" ? "🇬🇧 English" : (cat === "math" ? "📐 Matematika" : "🌟 Aralash");
+    const cur = JSON.parse(localStorage.getItem("edu_current_user") || '{"name":"O\'quvchi","login":"guest"}');
 
-    document.getElementById('q-box').classList.add('hidden');
-    const resDiv = document.getElementById('q-res');
-    resDiv.classList.remove('hidden');
-    resDiv.innerHTML = `<div class="card" style="text-align:center;margin-bottom:18px"><h2>🎉 Natija: ${score} / ${curQ.length} (${pct}%)</h2><div style="display:flex;gap:8px;justify-content:center;margin-top:14px"><button class="btn btn-primary" onclick="cancelQuiz();resDiv.classList.add('hidden')">🔄 Yana ishlash</button><button class="btn btn-gold" onclick="openTab('plus')">🌍 Reytingni ko'rish</button></div></div>${review}`;
+    try {
+        await sbFetch("results", "POST", {
+            name: cur.name,
+            login: cur.login,
+            cat: catLabel,
+            score: `${score}/${curQ.length}`,
+            correct_count: score,
+            pct,
+            date: new Date().toLocaleString("uz-UZ", { dateStyle: "short", timeStyle: "short" })
+        });
+    } catch (e) {
+        alert("Natija saqlanmadi: " + e.message);
+    }
+
+    document.getElementById("q-box").classList.add("hidden");
+    const resDiv = document.getElementById("q-res");
+    resDiv.classList.remove("hidden");
+    resDiv.innerHTML = `<div class="card" style="text-align:center;margin-bottom:18px"><h2>🎉 Natija: ${score} / ${curQ.length} (${pct}%)</h2><div style="display:flex;gap:8px;justify-content:center;margin-top:14px"><button class="btn btn-primary" onclick="cancelQuiz();document.getElementById('q-res').classList.add('hidden')">🔄 Yana ishlash</button><button class="btn" style="background:#f59e0b;color:#fff" onclick="openTab('plus')">🌍 Reyting</button></div></div>${review}`;
     loadStats();
+    if (typeof loadContest === "function") loadContest();
     window.scrollTo(0, 0);
 }
-async function loadStats() {
-    const cur = JSON.parse(localStorage.getItem("dh_current_user") || 'null');
-    if (!cur) return;
-    try {
-        const my = await dhFetch("dh_results", "GET", null, `?login=eq.${cur.login}&order=id.desc`);
-        document.getElementById('st-count').innerText = my.length;
-        document.getElementById('st-avg').innerText = my.length ? Math.round(my.reduce((a, b) => a + b.pct, 0) / my.length) + '%' : '0%';
-        document.getElementById('user-rank-title').innerText = my.length >= 10 ? "👑 Yetuk Yurist" : (my.length >= 3 ? "⚖️ Huquq Bilimdoni" : "🌱 Yosh Huquqshunos");
-    } catch (e) {}
-}
+
+
 
 async function loadLeaderboard() {
     const tbody = document.getElementById("leaderboard-body");
