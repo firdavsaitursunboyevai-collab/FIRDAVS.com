@@ -139,12 +139,17 @@ async function handleAuth(e) {
                 btn.disabled = false; btn.innerText = "Ro'yxatdan o'tish";
                 return alert("Bu login band!");
             }
-            const newUser = {
-                name: name, login: login, pass: pass, visits: 1, is_plus: false, last_seen: Date.now(),
-                joined: new Date().toLocaleString("uz-UZ", { dateStyle: "short", timeStyle: "short" })
-            };
-            await sbFetch("users", "POST", newUser);
-            localStorage.setItem("edu_current_user", JSON.stringify({ name: newUser.name, login: newUser.login, isAdmin: false, isPlus: false }));
+            const refBy = (localStorage.getItem("edu_ref_by") || "").trim().toLowerCase();
+const newUser = {
+    name: name, login: login, pass: pass, visits: 1, is_plus: false, last_seen: Date.now(),
+    joined: new Date().toLocaleString("uz-UZ", { dateStyle: "short", timeStyle: "short" }),
+    referred_by: refBy === login ? "" : refBy
+};
+await sbFetch("users", "POST", newUser);
+localStorage.removeItem("edu_ref_by");
+localStorage.setItem("edu_current_user", JSON.stringify({ name: newUser.name, login: newUser.login, isAdmin: false, isPlus: false }));
+
+
             checkAuthSession();
         } else {
             const users = await sbFetch("users", "GET", null, `?login=eq.${login}&pass=eq.${pass}`);
@@ -230,74 +235,3 @@ async function loadAdminPanel() {
         alert("Admin yuklash xatosi: " + e.message);
     }
 }
-function copyRefLink() {
-    const cur = JSON.parse(localStorage.getItem("edu_current_user") || "{}");
-    if (!cur.login || cur.isAdmin) return alert("Avval oddiy profil bilan kiring.");
-    const link = `${location.origin}${location.pathname}?ref=${encodeURIComponent(cur.login)}`;
-    navigator.clipboard.writeText(link).then(() => alert("Nusxalandi:\n" + link)).catch(() => prompt("Havola:", link));
-}
-
-async function loadContest() {
-    const cur = JSON.parse(localStorage.getItem("edu_current_user") || "{}");
-    const box = document.getElementById("ref-leaders");
-    const tbody = document.getElementById("ref-leaderboard-body");
-    if (tbody) tbody.innerHTML = '<tr><td colspan="4" style="text-align:center">Yuklanmoqda...</td></tr>';
-
-    try {
-        const users = await sbFetch("users", "GET", null, "");
-        const results = await sbFetch("results", "GET", null, "");
-        const tested = new Set((results || []).map(r => (r.login || "").trim().toLowerCase()));
-        const map = {};
-
-        (users || []).forEach(u => {
-            const login = (u.login || "").trim().toLowerCase();
-            if (!login) return;
-            map[login] = { login, name: u.name || login, isPlus: !!u.is_plus, valid: 0, total: 0 };
-        });
-
-        (users || []).forEach(u => {
-            const login = (u.login || "").trim().toLowerCase();
-            const ref = (u.referred_by || "").trim().toLowerCase();
-            if (!ref || ref === login || !map[ref]) return;
-            map[ref].total += 1;
-            if (tested.has(login)) map[ref].valid += 1;
-        });
-
-        const myLogin = (cur.login || "").trim().toLowerCase();
-        const myValid = map[myLogin] ? map[myLogin].valid : 0;
-        const myEl = document.getElementById("my-ref-count");
-        const tabMyEl = document.getElementById("contest-my-count");
-        if (myEl) myEl.innerText = `${myValid} ta`;
-        if (tabMyEl) tabMyEl.innerText = `${myValid} ta`;
-
-        const sorted = Object.values(map)
-            .filter(x => x.total > 0)
-            .sort((a, b) => (b.valid - a.valid) || (b.total - a.total));
-
-        const medals = ["🥇 1-o'rin", "🥈 2-o'rin", "🥉 3-o'rin"];
-
-        if (box) {
-            const top = sorted.filter(x => x.valid > 0).slice(0, 3);
-            box.innerHTML = top.length
-                ? "<b>Top taklifchilar:</b> " + top.map((x, i) => `${medals[i].split(" ")[0]} ${x.name} (${x.valid})`).join(" • ")
-                : "Hali hisoblangan taklif yo'q — do'stingiz kamida 1 ta test ishlasin.";
-        }
-
-        if (tbody) {
-            tbody.innerHTML = sorted.length
-                ? sorted.map((x, i) => `
-                    <tr style="${x.login === myLogin ? 'background:#fefce8;' : ''}">
-                        <td><b>${medals[i] || (i + 1) + "-o'rin"}</b></td>
-                        <td><b>${x.name}</b> ${x.isPlus ? '💎' : ''}</td>
-                        <td><b style="color:#d97706">${x.valid} ta</b></td>
-                        <td>${x.total} ta</td>
-                    </tr>`).join("")
-                : '<tr><td colspan="4" style="text-align:center">Hali takliflar yo\'q</td></tr>';
-        }
-    } catch (e) {
-        if (box) box.innerText = "Konkurs reytingi yuklanmadi.";
-        if (tbody) tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:red">Yuklashda xatolik</td></tr>';
-    }
-}
-
-loadContest();

@@ -46,8 +46,6 @@ function openTab(id){
     if(id==='vocab')loadVocabTab();
     if(id==='cert')loadCertTab();
     window.scrollTo(0,0);
-    if (id === 'contest') loadContest();
-
 
   
 }
@@ -318,32 +316,36 @@ function shuffle(arr) {
 }
 
 function startQuiz() {
-    const cur = JSON.parse(localStorage.getItem("dh_current_user") || '{}');
-    const cat = document.getElementById('q-cat').value;
-    const num = parseInt(document.getElementById('q-num').value);
+    const cur = JSON.parse(localStorage.getItem("edu_current_user") || "{}");
+    const cat = document.getElementById("q-cat").value;
+    const num = parseInt(document.getElementById("q-num").value, 10) || 10;
 
     if (num >= 20 && !cur.isPlus && !cur.isAdmin) {
-        if (confirm("🔒 20 talik katta huquqiy test faqat 💎 PLUS tarifida ochiq!\n\nPLUS olish uchun Telegramga o'tasizmi?")) buyPlusModal();
+        if (confirm("20+ savollik test faqat PLUS tarifida ochiq. PLUS sahifasiga o'tasizmi?")) {
+            openTab("plus");
+        }
         return;
     }
 
-    let pool = cat === 'all' ? lawQuizBank : lawQuizBank.filter(x => x.c === cat);
+    const pool = cat === "all" ? qBank : qBank.filter(x => x.c === cat);
     curQ = shuffle(pool).slice(0, Math.min(num, pool.length)).map(q => {
-        let correct = q.o[q.a];
-        let opts = shuffle(q.o);
+        const correct = q.o[q.a];
+        const opts = shuffle(q.o);
         return { q: q.q, c: q.c, opts, ans: opts.indexOf(correct) };
     });
 
-    document.getElementById('q-setup').classList.add('hidden');
-    document.getElementById('q-res').classList.add('hidden');
-    document.getElementById('q-box').classList.remove('hidden');
-    document.getElementById('q-items').innerHTML = curQ.map((item, i) => `
+    document.getElementById("q-setup").classList.add("hidden");
+    document.getElementById("q-res").classList.add("hidden");
+    document.getElementById("q-box").classList.remove("hidden");
+    document.getElementById("q-items").innerHTML = curQ.map((item, i) => `
         <div class="card" style="margin-bottom:14px">
-            <span class="tag">${item.c === 'const' ? '🇺🇿 Konstitutsiya' : '⚖️ Kodekslar'} • ${i + 1}-savol</span>
+            <span class="tag">${item.c === "english" ? "🇬🇧 English" : "📐 Math"} • ${i + 1}/${curQ.length}</span>
             <h4>${item.q}</h4>
-            ${item.opts.map((o, oi) => `<label class="opt"><input type="radio" name="q${i}" value="${oi}"> ${o}</label>`).join('')}
-        </div>`).join('');
+            ${item.opts.map((o, oi) => `<label class="opt"><input type="radio" name="q${i}" value="${oi}"> ${o}</label>`).join("")}
+        </div>
+    `).join("");
 }
+
 
 function cancelQuiz() {
     document.getElementById('q-box').classList.add('hidden');
@@ -386,24 +388,41 @@ async function loadStats() {
 
 async function loadLeaderboard() {
     const tbody = document.getElementById("leaderboard-body");
+    if (!tbody) return;
     tbody.innerHTML = '<tr><td colspan="5" style="text-align:center">Yuklanmoqda...</td></tr>';
+
     try {
-        const all = await dhFetch("dh_results", "GET", null, "?order=id.desc");
-        const users = await dhFetch("dh_users", "GET", null, "");
+        const all = await sbFetch("results", "GET", null, "?order=id.desc");
+        const users = await sbFetch("users", "GET", null, "");
         const stats = {};
-        all.forEach(r => {
-            if (!stats[r.login]) stats[r.login] = { name: r.name, login: r.login, corr: 0, cnt: 0, pct: 0 };
-            stats[r.login].corr += (r.correct || 0);
-            stats[r.login].cnt += 1;
-            stats[r.login].pct += r.pct;
+
+        (all || []).forEach(r => {
+            const login = (r.login || "").trim().toLowerCase();
+            if (!login) return;
+            if (!stats[login]) stats[login] = { name: r.name || login, login, corr: 0, cnt: 0, pct: 0 };
+            stats[login].corr += (r.correct_count ?? r.correct ?? 0);
+            stats[login].cnt += 1;
+            stats[login].pct += (r.pct || 0);
         });
+
         const sorted = Object.values(stats).sort((a, b) => b.corr - a.corr);
         const medals = ["🥇 1-o'rin", "🥈 2-o'rin", "🥉 3-o'rin"];
+
         tbody.innerHTML = sorted.length
-            ? sorted.map((s, i) => `<tr><td><b>${medals[i] || (i + 1) + "-o'rin"}</b></td><td><b>${s.name}</b> ${users.some(u => u.login === s.login && u.is_plus) ? '💎' : ''}</td><td><b style="color:#1d4ed8">${s.corr} ta</b></td><td>${s.cnt} ta</td><td><b>${Math.round(s.pct / s.cnt)}%</b></td></tr>`).join('')
+            ? sorted.map((s, i) => `
+                <tr>
+                    <td><b>${medals[i] || (i + 1) + "-o'rin"}</b></td>
+                    <td><b>${s.name}</b> ${(users || []).some(u => (u.login || "").trim().toLowerCase() === s.login && u.is_plus) ? "💎" : ""}</td>
+                    <td><b style="color:#4f46e5">${s.corr} ta</b></td>
+                    <td>${s.cnt} ta</td>
+                    <td><b>${Math.round(s.pct / s.cnt)}%</b></td>
+                </tr>`).join("")
             : '<tr><td colspan="5" style="text-align:center">Hali natijalar yo\'q</td></tr>';
-    } catch (e) { tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:red">Xatolik: ' + e.message + '</td></tr>'; }
+    } catch (e) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:red">Xatolik: ' + e.message + '</td></tr>';
+    }
 }
+
 
 function loadDictTab() {
     const cur = JSON.parse(localStorage.getItem("dh_current_user") || '{}');
@@ -448,30 +467,9 @@ function printLawCert(name, pct) {
     w.document.write(`<div style="border:12px double #1d4ed8;padding:45px;text-align:center;font-family:sans-serif;max-width:750px;margin:20px auto;background:#eff6ff"><h1 style="color:#1e3a8a;font-size:34px">⚖️ HUQUQIY SERTIFIKAT</h1><p style="color:#64748b">DilnuraLowAcademy PRO — O'zbekiston Qonunchiligi Portali</p><hr style="margin:20px 0"><p>Ushbu sertifikat egasi:</p><h2 style="font-size:30px;margin:10px 0">${name}</h2><p>O'zbekiston Respublikasi Konstitutsiyasi va Kodekslari bo'yicha imtihondan <b>${pct}%</b> natija ko'rsatdi.</p><p style="margin-top:30px;color:#64748b">Sana: ${new Date().toLocaleDateString("uz-UZ")}</p><button onclick="window.print()" style="margin-top:20px;padding:10px 22px;background:#1d4ed8;color:#fff;border:none;border-radius:8px;cursor:pointer">🖨️ Chop etish / PDF</button></div>`);
 }
 
-async function toggleUserPlus(id, curStatus) {
-    await dhFetch("dh_users", "PATCH", { is_plus: !curStatus }, `?id=eq.${id}`);
-    loadAdminPanel();
-}
-async function loadAdminPanel() {
-    try {
-        const users = await dhFetch("dh_users", "GET", null, "?order=id.desc");
-        const results = await dhFetch("dh_results", "GET", null, "?order=id.desc");
-        document.getElementById("adm-users-cnt").innerText = users.length;
-        document.getElementById("adm-tests-cnt").innerText = results.length;
-        document.getElementById("adm-users-body").innerHTML = users.length
-            ? users.map((u, i) => `<tr><td>${i + 1}</td><td><b>${u.name}</b></td><td><code>${u.login}</code></td><td><button class="btn" style="padding:5px 10px;background:${u.is_plus ? '#10b981' : '#e2e8f0'};color:${u.is_plus ? '#fff' : '#0f172a'}" onclick="toggleUserPlus(${u.id}, ${!!u.is_plus})">${u.is_plus ? '💎 PLUS' : '🆓 PLUS berish'}</button></td></tr>`).join('')
-            : '<tr><td colspan="4" style="text-align:center">Foydalanuvchilar yo\'q</td></tr>';
-    } catch (e) {}
-}
 
-function toggleTheme() {
-    const isDark = document.body.classList.toggle("dark-mode");
-    localStorage.setItem("dh_dark", isDark ? "1" : "0");
-    document.getElementById("theme-toggle-btn").innerText = isDark ? "☀️" : "🌙";
-}
-if (localStorage.getItem("dh_dark") === "1") { document.body.classList.add("dark-mode"); document.getElementById("theme-toggle-btn").innerText = "☀️"; }
 
-renderLaws();
+
 checkAuthSession();
 function copyRefLink() {
     const cur = JSON.parse(localStorage.getItem("edu_current_user") || "{}");
@@ -483,40 +481,64 @@ function copyRefLink() {
 async function loadContest() {
     const cur = JSON.parse(localStorage.getItem("edu_current_user") || "{}");
     const box = document.getElementById("ref-leaders");
-    if (!box) return;
+    const tbody = document.getElementById("ref-leaderboard-body");
+    if (tbody) tbody.innerHTML = '<tr><td colspan="4" style="text-align:center">Yuklanmoqda...</td></tr>';
+
     try {
         const users = await sbFetch("users", "GET", null, "");
         const results = await sbFetch("results", "GET", null, "");
-        const testedLogins = new Set((results || []).map(r => (r.login || "").trim().toLowerCase()));
-        const nameMap = {};
-        const validLogins = new Set();
+        const tested = new Set((results || []).map(r => (r.login || "").trim().toLowerCase()));
+        const map = {};
 
         (users || []).forEach(u => {
             const login = (u.login || "").trim().toLowerCase();
-            validLogins.add(login);
-            nameMap[login] = u.name || login;
+            if (!login) return;
+            map[login] = { login, name: u.name || login, isPlus: !!u.is_plus, valid: 0, total: 0 };
         });
 
-        const counts = {};
         (users || []).forEach(u => {
             const login = (u.login || "").trim().toLowerCase();
             const ref = (u.referred_by || "").trim().toLowerCase();
-            if (ref && ref !== login && validLogins.has(ref) && testedLogins.has(login)) {
-                counts[ref] = (counts[ref] || 0) + 1;
-            }
+            if (!ref || ref === login || !map[ref]) return;
+            map[ref].total += 1;
+            if (tested.has(login)) map[ref].valid += 1;
         });
 
         const myLogin = (cur.login || "").trim().toLowerCase();
+        const myValid = map[myLogin] ? map[myLogin].valid : 0;
         const myEl = document.getElementById("my-ref-count");
-        if (myEl) myEl.innerText = `${counts[myLogin] || 0} ta`;
+        const tabMyEl = document.getElementById("contest-my-count");
+        if (myEl) myEl.innerText = `${myValid} ta`;
+        if (tabMyEl) tabMyEl.innerText = `${myValid} ta`;
 
-        const top = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 3);
-        const medals = ["🥇", "🥈", "🥉"];
-        box.innerHTML = top.length
-            ? "<b>Top taklifchilar:</b> " + top.map(([l, c], i) => `${medals[i]} ${nameMap[l] || l} (${c})`).join(" • ")
-            : "Hali hisoblangan taklif yo'q — do'stingiz kamida 1 ta test ishlasin.";
+        const sorted = Object.values(map)
+            .filter(x => x.total > 0)
+            .sort((a, b) => (b.valid - a.valid) || (b.total - a.total));
+
+        const medals = ["🥇 1-o'rin", "🥈 2-o'rin", "🥉 3-o'rin"];
+
+        if (box) {
+            const top = sorted.filter(x => x.valid > 0).slice(0, 3);
+            box.innerHTML = top.length
+                ? "<b>Top taklifchilar:</b> " + top.map((x, i) => `${medals[i].split(" ")[0]} ${x.name} (${x.valid})`).join(" • ")
+                : "Hali hisoblangan taklif yo'q — do'stingiz kamida 1 ta test ishlasin.";
+        }
+
+        if (tbody) {
+            tbody.innerHTML = sorted.length
+                ? sorted.map((x, i) => `
+                    <tr style="${x.login === myLogin ? "background:#fefce8;" : ""}">
+                        <td><b>${medals[i] || (i + 1) + "-o'rin"}</b></td>
+                        <td><b>${x.name}</b> ${x.isPlus ? "💎" : ""}</td>
+                        <td><b style="color:#d97706">${x.valid} ta</b></td>
+                        <td>${x.total} ta</td>
+                    </tr>`).join("")
+                : '<tr><td colspan="4" style="text-align:center">Hali takliflar yo\'q</td></tr>';
+        }
     } catch (e) {
-        box.innerText = "Konkurs reytingi yuklanmadi.";
+        if (box) box.innerText = "Konkurs reytingi yuklanmadi.";
+        if (tbody) tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:red">Yuklashda xatolik</td></tr>';
     }
 }
 
+loadContest();
