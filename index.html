@@ -452,6 +452,8 @@ body.dark-mode .user-btn { background: #334155; color: #f8fafc; border-color: #4
                     <button data-t="plus" onclick="openTab('plus')" style="color:#d97706">🌍 Reyting & PLUS</button>
 <button data-t="vocab" onclick="openTab('vocab')" style="color:#7e22ce">📚 Vocabulary 💎</button>
 <button data-t="cert" onclick="openTab('cert')" style="color:#059669">🎓 Sertifikat 💎</button>
+<button data-t="contest" onclick="openTab('contest')" style="color:#d97706">🎁 Konkurs</button>
+
 
                     <button data-t="results" onclick="openTab('results')">🏆 Natijalar</button>
                     <button class="admin-only hidden" data-t="admin" onclick="openTab('admin')" style="color:#dc2626">👑
@@ -480,6 +482,35 @@ body.dark-mode .user-btn { background: #334155; color: #f8fafc; border-color: #4
 
         <div class="container">
             <section id="home" class="tab active">
+                <div id="contest-banner" class="hero" style="background:linear-gradient(135deg,#78350f 0%,#d97706 55%,#f59e0b 100%);margin-bottom:24px;border:none">
+    <div style="max-width:580px">
+        <span style="background:rgba(255,255,255,.2);padding:6px 14px;border-radius:20px;font-size:12px;font-weight:800;letter-spacing:.4px">🎁 KATTA KONKURS • 💎 PLUS YUTING</span>
+        <h2 style="font-size:32px;margin:14px 0 10px;line-height:1.2">Eng ko'p do'stini taklif qilgan PLUS yutib oladi!</h2>
+        <p style="color:#fef3c7;font-size:15px;line-height:1.5;margin-bottom:16px">
+            Shaxsiy havolangizni ulashing. Do'stingiz ro'yxatdan o'tib kamida <b>1 ta test</b> ishlasa hisoblanadi.
+        </p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px;font-size:13px">
+            <span style="background:rgba(0,0,0,.18);padding:6px 12px;border-radius:10px">1. Havolani oling</span>
+            <span style="background:rgba(0,0,0,.18);padding:6px 12px;border-radius:10px">2. Do'st kirsin</span>
+            <span style="background:rgba(0,0,0,.18);padding:6px 12px;border-radius:10px">3. 1 ta test ishlasin</span>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <button class="btn" style="background:#fff;color:#92400e;padding:13px 22px;font-size:15px" onclick="copyRefLink()">📋 Havolani nusxalash</button>
+            <button class="btn" style="background:rgba(0,0,0,.22);color:#fff;padding:13px 20px;font-size:15px" onclick="openTab('contest')">🏆 Reytingni ko'rish</button>
+        </div>
+    </div>
+
+    <div class="stats" style="flex-direction:column;min-width:230px">
+        <div class="stat" style="background:rgba(0,0,0,.22);padding:18px">
+            <h3 id="my-ref-count" style="font-size:32px">0 ta</h3>
+            <small style="color:#fef3c7">Hisoblangan takliflarim</small>
+        </div>
+        <div id="ref-leaders" class="stat" style="background:rgba(255,255,255,.16);text-align:left;font-size:13px;line-height:1.5">
+            Yuklanmoqda...
+        </div>
+    </div>
+</div>
+
                 <!-- 1. ASOSIY PREMIUM HERO BANNER -->
                 <div class="hero" style="background:linear-gradient(135deg,#1e1b4b 0%,#4338ca 50%,#0284c7 100%);position:relative;overflow:hidden">
                     <div style="max-width:580px">
@@ -701,6 +732,31 @@ body.dark-mode .user-btn { background: #334155; color: #f8fafc; border-color: #4
                     </div>
                 </div>
             </section>
+            <section id="contest" class="tab">
+    <div class="top-bar">
+        <h2>🎁 Takliflar Reytingi (Konkurs)</h2>
+        <button class="btn" style="background:#f59e0b;color:#fff" onclick="copyRefLink()">📋 Havolamni nusxalash</button>
+    </div>
+    <div class="card" style="margin-bottom:16px;background:#fffbeb;border:1px solid #fcd34d">
+        <p style="font-size:14px;color:#78350f">
+            Do'stingiz havolangizdan ro'yxatdan o'tib kamida <b>1 ta test</b> ishlasa hisoblanadi. Sizda: <b id="contest-my-count">0 ta</b>
+        </p>
+    </div>
+    <div class="card" style="overflow-x:auto">
+        <table>
+            <thead>
+                <tr>
+                    <th>O'rin</th>
+                    <th>Foydalanuvchi</th>
+                    <th>Hisoblangan</th>
+                    <th>Jami kirgan</th>
+                </tr>
+            </thead>
+            <tbody id="ref-leaderboard-body"></tbody>
+        </table>
+    </div>
+</section>
+
             <!-- 📚 VOCABULARY (LUG'AT) BO'LIMI -->
 <section id="vocab" class="tab">
     <div class="top-bar">
@@ -838,6 +894,8 @@ body.dark-mode .user-btn { background: #334155; color: #f8fafc; border-color: #4
 
             <button data-t="results" onclick="openTab('results')">🏆<small>Natija</small></button>
             <button data-t="plus" onclick="openTab('plus')" style="color:#d97706">🌍<small>Reyting</small></button>
+            <button data-t="contest" onclick="openTab('contest')" style="color:#d97706">🎁<small>Konkurs</small></button>
+
 
 
             <button class="admin-only hidden" data-t="admin" onclick="openTab('admin')"
